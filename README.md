@@ -6,25 +6,12 @@ As imagens já estão publicadas no Docker Hub (`mateusbsmg/guess-backend:1.0.0`
 
 ## Arquitetura
 
-```
-                        ┌─────────────────────────────┐
-  usuário  ───NodePort──▶   Service guess-game-frontend │
- (porta 30080)          │   (NGINX + build do React)   │
-                        └──────────────┬───────────────┘
-                                       │ proxy_pass /create, /guess/, /health
-                                       ▼
-                        ┌─────────────────────────────┐
-                        │   Service guess-game-backend  │◀── HPA (CPU, 2 a 6 réplicas)
-                        │   (ClusterIP, load balancing  │
-                        │    nativo entre os Pods)      │
-                        └──────────────┬───────────────┘
-                                       │
-                                       ▼
-                        ┌─────────────────────────────┐
-                        │  Service guess-game-postgres  │
-                        │  (ClusterIP) → Pod Postgres    │
-                        │  PVC (local-path, 1Gi)         │
-                        └─────────────────────────────┘
+```mermaid
+flowchart TD
+    U["usuário"] -->|"NodePort :30080"| FE["Service guess-game-frontend<br/>NGINX + build do React"]
+    FE -->|"proxy_pass /create, /guess/, /health"| BE["Service guess-game-backend<br/>ClusterIP - load balancing nativo entre os Pods"]
+    HPA["HPA<br/>CPU, 2 a 6 réplicas"] -.-> BE
+    BE --> PG["Service guess-game-postgres<br/>ClusterIP → Pod Postgres<br/>PVC local-path, 1Gi"]
 ```
 
 Diferença chave em relação ao Docker Compose: lá o NGINX tinha um `upstream` com os nomes fixos `backend1`/`backend2`. Em Kubernetes isso não existe mais (os Pods têm nomes dinâmicos e a quantidade varia com o HPA), então o balanceamento de carga passou para a camada nativa do **Service** do Kubernetes, que distribui as requisições entre todos os Pods saudáveis do backend automaticamente. O NGINX do frontend aponta só para o nome estável do Service (`guess-game-backend:5000`).
