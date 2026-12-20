@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guess-game-backend
+  labels:
+    {{- include "guess-game.labels" . | nindent 4 }}
+    app: guess-game-backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: guess-game-backend
+  template:
+    metadata:
+      labels:
+        app: guess-game-backend
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ .Values.postgres.image }}
+          command:
+            - sh
+            - -c
+            - until pg_isready -h guess-game-postgres -p 5432; do sleep 2; done
+      containers:
+        - name: backend
+          image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"
+          ports:
+            - containerPort: 5000
+          env:
+            - name: FLASK_APP
+              value: run.py
+            - name: FLASK_DB_TYPE
+              value: postgres
+            - name: FLASK_DB_HOST
+              value: guess-game-postgres
+            - name: FLASK_DB_PORT
+              value: "5432"
+            - name: FLASK_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: guess-game-postgres
+                  key: POSTGRES_USER
+            - name: FLASK_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: guess-game-postgres
+                  key: POSTGRES_PASSWORD
+            - name: FLASK_DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: guess-game-postgres
+                  key: POSTGRES_DB
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            failureThreshold: 15
+            periodSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            periodSeconds: 20

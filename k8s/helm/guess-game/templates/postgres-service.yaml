@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: guess-game-postgres
+  labels:
+    {{- include "guess-game.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app: guess-game-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

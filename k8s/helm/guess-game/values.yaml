@@ -1,0 +1,50 @@
+# Banco de dados
+postgres:
+  image: postgres:16-alpine
+  user: admin
+  password: admin
+  database: postgres
+  storageClassName: local-path
+  storageSize: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+# Backend Flask
+backend:
+  image: mateusbsmg/guess-backend
+  tag: "1.0.0"
+  replicas: 2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 200m
+      memory: 192Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 50
+
+# Frontend React + NGINX
+frontend:
+  image: mateusbsmg/guess-frontend
+  tag: "1.0.0"
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
