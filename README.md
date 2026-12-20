@@ -35,10 +35,16 @@ Diferença chave em relação ao Docker Compose: lá o NGINX tinha um `upstream`
 
 ## Pré-requisitos
 
-- Docker Desktop rodando
-- [k3d](https://k3d.io/) instalado (`winget install k3d.k3d`)
-- [kubectl](https://kubernetes.io/docs/tasks/tools/) instalado
-- [Helm](https://helm.sh/) instalado (`winget install Helm.Helm`)
+Testado e validado com estas versões exatas - usar versões muito diferentes pode gerar
+comportamento distinto do documentado aqui:
+
+- Docker **29.9.2** rodando
+- [k3d](https://k3d.io/) **v5.9.0** (usa k3s **v1.35.5**) - `winget install k3d.k3d --version 5.9.0`
+- [kubectl](https://kubernetes.io/docs/tasks/tools/) **v1.36.1**
+- [Helm](https://helm.sh/) **v4.3.3** - `winget install Helm.Helm --version 4.3.3`
+
+Em Linux/macOS, instalar pela versão equivalente do instalador oficial de cada ferramenta
+(script de instalação do k3d, Helm e kubectl), fixando a mesma versão.
 
 ## Como subir o cluster
 
@@ -104,6 +110,15 @@ O código-fonte do backend (`repository/postgres.py`, não alterado - ver regra 
 ```bash
 kubectl rollout restart deployment/guess-game-backend -n guess-game
 ```
+
+**O frontend não abre em `http://localhost:30080`.**
+
+O mapeamento dessa porta só existe se o cluster foi criado com o comando exato deste README
+(`k3d cluster create ... -p "30080:30080@server:0"`). Se já existir um cluster k3d de outra
+atividade do curso e ele for reaproveitado em vez de criado do zero com esse comando, a porta
+não estará mapeada. Conferir com `k3d cluster list` e, se necessário, recriar o cluster seguindo
+o passo "Como subir o cluster" abaixo. Também vale checar se a porta 30080 já não está em uso por
+outro processo na máquina.
 
 **PVC fica `Pending` por mais de ~1 minuto após `helm install`.**
 
